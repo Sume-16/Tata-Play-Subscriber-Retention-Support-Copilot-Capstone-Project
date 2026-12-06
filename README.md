@@ -1,11 +1,12 @@
 # Tata Play Subscriber Retention & Support Copilot
 ## Overview
+
 An internal tool for a fictional Tata Play retention and support team, built in four connected Parts:
 
 | Part | What it does | Outputs |
 |---|---|---|
 | A | Audit, clean and store the raw data; SQL queries | `data/clean/subscribers.csv`, `data/clean/recharges.csv`, `data/clean/plans.csv`, `data/tataplay.db`, `sql/queries.sql` |
-| B | Churn prediction | `outputs/churn_model.joblib`, `outputs/test_scores.csv` |
+| B | Churn prediction | `outputs/churn_model.joblib`, `outputs/churn_threshold.json`, `outputs/test_scores.csv` |
 | C | Segments and revenue at risk | `outputs/segments.csv`, `outputs/retention_priority.csv` |
 | D | Support copilot | `outputs/ticket_classification.csv`, `outputs/ticket_extractions.jsonl`, `outputs/rag_eval.csv`, `outputs/retention_briefs.jsonl` |
 
@@ -38,8 +39,10 @@ Run from the repository root:
 5. `python subscriber_clean.py`
 6. `python recharge_clean.py`
 7. `python store_and_query.py`
+8. `python churn_model.py`
 
 ## Part A
+
 ### 1. Set up and generate
 
 - Virtual environment created and the allowed libraries installed; `requirements.txt` written with `pip freeze`.
@@ -52,8 +55,8 @@ generated: subscribers=2415 recharges_raw=13055 tickets=150 policy_files=5
 ```
 
 ### 2. Audit the raw tables
-**subscribers.csv:** 
-shape (2,415, 17)
+**subscribers.csv:** shape (2,415, 17)
+
 | Column | Data type | Missing | Missing % |
 |---|---|---:|---:|
 | subscriber_id | str | 0 | 0.00 |
@@ -74,8 +77,7 @@ shape (2,415, 17)
 | next_cycle_recharge_inr | float64 | 516 | 21.37 |
 | churned | int64 | 0 | 0.00 |
 
-**recharges.csv:** 
-shape (13,055, 6)
+**recharges.csv:** shape (13,055, 6)
 
 | Column | Data type | Missing | Missing % |
 |---|---|---:|---:|
@@ -250,13 +252,12 @@ Result: 5 rows; the running total ends at **2,490**.
 
 ## Part B — Churn Prediction
 
-Predicts which subscribers will cancel in April 2026 so the retention desk can act first.
-```bash
-pip install scikit-learn joblib
-python churn_model.py
-```
+Predicts which subscribers will cancel in April 2026 so the retention desk can act first. Run `python churn_model.py` (step 8 above).
+
 **Input:** `data/clean/subscribers.csv`, `data/clean/recharges.csv`
+
 **Output:** `outputs/churn_model.joblib` (Part D), `outputs/churn_threshold.json`, `outputs/test_scores.csv` (Part C), `outputs/part_b_output.txt` (full run log)
+
 ### 1. Problem framing
 
 | Question | Answer |
@@ -283,7 +284,7 @@ Model inputs: 12 numeric and 4 categorical features (`city`, `plan_id`, `payment
 
 Training fits the preprocessing and models, validation compares models and sets the threshold, and the test set is used once, after both are fixed.
 
-**Leakage.** `closure_request_logged` and `next_cycle_recharge_inr` are only known after a subscriber leaves, so neither is a feature.
+**Leakage.** By the data dictionary's *Known when* column, `closure_request_logged` and `next_cycle_recharge_inr` are only known after a subscriber leaves, so neither is a feature.
 
 | Random forest (validation) | Accuracy | Churn F1 |
 |---|---:|---:|
