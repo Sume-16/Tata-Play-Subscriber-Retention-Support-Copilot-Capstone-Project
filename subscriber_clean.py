@@ -25,6 +25,8 @@ df=df.drop_duplicates()
 
 # city: remove spaces, ignore cases
 city = df["city"].str.strip().str.lower()
+city_before = df["city"].copy()
+print("city values changed:", (city_before != df["city"]).sum())       
 df["city"] = city.replace({
     "chennai": "Chennai",     "madras": "Chennai",
     "mumbai": "Mumbai",       "bombay": "Mumbai",
@@ -42,6 +44,8 @@ cities = df["city"].value_counts()
 print(",".join(f"{name} {count}" for name, count in cities.items()))
 
 renew = df["auto_renew"].value_counts()
+auto_before = df["auto_renew"].copy()
+print("auto_renew values changed:", (auto_before != df["auto_renew"]).sum())  # expect 695
 print("auto_renew No", renew["No"], "/ Yes", renew["Yes"])
 
 print(df["age"].isna().sum(), "missing age and", df["payment_mode"].isna().sum(), "missing payment_mode remain")
@@ -50,3 +54,5 @@ churned = df["churned"].sum()
 percent = round(df["churned"].mean() * 100, 2)
 print(churned, "churned subscribers (" + str(percent) + "%)")
 df.to_csv("data/clean/subscribers.csv", index=False)
+
+

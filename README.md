@@ -248,3 +248,128 @@ ORDER BY recharge_date, recharge_id;
 
 Result: 5 rows; the running total ends at **2,490**.
 
+## Part B — Churn Prediction
+
+Predicts which subscribers will cancel in April 2026 so the retention desk can act first.
+```bash
+pip install scikit-learn joblib
+python churn_model.py
+```
+**Input:** `data/clean/subscribers.csv`, `data/clean/recharges.csv`
+**Output:** `outputs/churn_model.joblib` (Part D), `outputs/churn_threshold.json`, `outputs/test_scores.csv` (Part C), `outputs/part_b_output.txt` (full run log)
+### 1. Problem framing
+
+| Question | Answer |
+|---|---|
+| Decision driven | Which subscribers receive a retention offer before the April cycle |
+| Who acts | The retention desk calls flagged subscribers with an offer; others get no action |
+| Target column | `churned` (1 = cancelled in April 2026, 0 = stayed) |
+| Target type | Category (binary classification) |
+| Cost of an error | Missed churner: INR 1,200. Needless offer: INR 300 |
+
+Class balance: **514 of 2,400 churned (21.42%)**.
+
+### 2. Features, split and leakage
+
+**Recharge features** (from clean recharges as of 2026-03-31): `n_success_6m`, `n_failed_6m` (0 if no rows) and `recency_days` (days since the last successful recharge). `recency_days` is missing for **76** subscribers.
+
+Model inputs: 12 numeric and 4 categorical features (`city`, `plan_id`, `payment_mode`, `auto_renew`).
+
+| Set | Rows | Churners |
+|---|---:|---:|
+| Train | 1,440 | 308 |
+| Validation | 480 | 103 |
+| Test | 480 | 103 |
+
+Training fits the preprocessing and models, validation compares models and sets the threshold, and the test set is used once, after both are fixed.
+
+**Leakage.** `closure_request_logged` and `next_cycle_recharge_inr` are only known after a subscriber leaves, so neither is a feature.
+
+| Random forest (validation) | Accuracy | Churn F1 |
+|---|---:|---:|
+| With leakage columns | 0.983 | 0.961 |
+| Without | 0.823 | 0.514 |
+
+The leaky model is reading the outcome itself: a closure request and a blank next recharge only exist once the subscriber has gone. On 31 March neither column exists, so that score could never be reproduced in use.
+
+### 3. Preprocessing
+
+One `ColumnTransformer`, fitted on training rows only and included in every model pipeline: numeric → median imputer → `StandardScaler`; categorical → most-frequent imputer → `OneHotEncoder(handle_unknown="ignore")`.
+
+| Output columns | Median age (imputer) | Mean tenure (scaler, train) | Mean tenure (all data) | Missing after transform |
+|---:|---:|---:|---:|---:|
+| 31 | 38.0 | 22.65 | 22.46 | 0 |
+
+The means differ because the scaler learned from the training rows only.
+
+### 4. Baselines and overfitting (validation)
+
+| Model | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|
+| Majority class ("stays") | 0.785 | 0.000 | 0.000 | 0.000 |
+| Logistic regression | 0.833 | 0.646 | 0.495 | 0.560 |
+
+| Model | Train accuracy | Validation F1 |
+|---|---:|---:|
+| Decision tree (unrestricted) | 1.000 | 0.459 |
+| Random forest (100 trees) | 1.000 | 0.514 |
+
+| max_depth | 1 | 2 | 3 | 4 | 5 | **6** | 7 | 8 | 9 | 10 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Train accuracy | 0.815 | 0.832 | 0.839 | 0.844 | 0.863 | **0.883** | 0.908 | 0.924 | 0.944 | 0.957 |
+| Validation F1 | 0.434 | 0.413 | 0.408 | 0.422 | 0.529 | **0.545** | 0.488 | 0.489 | 0.468 | 0.440 |
+
+Training accuracy keeps rising while validation F1 peaks at depth 6 and then falls, so deeper trees are memorising the training rows rather than learning general patterns. A tree greedily takes the best split at each node and keeps splitting until its leaves are pure, so without a depth limit it fits individual training subscribers.
+
+### 5. Cross-validated tuning (training rows only)
+
+`StratifiedKFold(5, shuffle=True, random_state=42)`, `GridSearchCV(scoring="f1")`.
+
+| Model | Combinations | Fits | Best parameters | CV F1 (mean ± std) |
+|---|---:|---:|---|---:|
+| Logistic regression | 5 | 25 | C = 100 | 0.507 ± 0.035 |
+| Random forest | 45 | 225 | max_depth 8, max_features 5, n_estimators 100 | 0.439 ± 0.061 |
+
+Logistic regression is more consistent across folds (lower std), which makes its performance on new subscribers more predictable. Every C ≥ 0.1 scores within 0.01 of the best.
+
+### 6. Threshold and test evaluation
+
+Thresholds 0.10–0.90 (step 0.05) were tried on the **validation set**; cost = 1,200 × missed churners + 300 × needless offers. Full curve in `outputs/part_b_output.txt`.
+
+| Model (validation) | Best threshold | Precision | Recall | F1 | Cost (INR) |
+|---|---:|---:|---:|---:|---:|
+| **Random forest** | **0.30** | 0.524 | 0.738 | 0.613 | **53,100** |
+| Logistic regression | 0.20 | 0.429 | 0.816 | 0.562 | 56,400 |
+
+**Selected: random forest at 0.30.** It has the lower validation cost and higher precision and F1, so fewer calls are wasted on subscribers who would have stayed. Logistic regression catches slightly more churners and is easier to explain, since each coefficient shows a direction, while the forest only ranks features. Both models agree on the main drivers (support calls, recharge recency, tenure), so the desk can pair the forest's score with those plain-language directions. The choice was fixed before the test set was opened and is not revisited.
+
+| Test set (480 rows, 103 churners) | TN | FP | FN | TP | Precision | Recall | F1 | Cost (INR) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Random forest @ 0.30** | 310 | 67 | 29 | 74 | 0.525 | 0.718 | 0.607 | **54,900** |
+| Logistic regression @ 0.20 | 275 | 102 | 17 | 86 | 0.457 | 0.835 | 0.591 | 51,000 |
+| No action | | | | | | | | 123,600 |
+| Offer everybody | | | | | | | | 113,100 |
+
+The selected model passes all three bars: cost INR 54,900 ≤ 74,160 (44% of no action), recall 0.718 ≥ 0.55, F1 0.607 ≥ 0.50. Small differences from the brief's reference figures are within its stated tolerances and were identical across scikit-learn 1.6–1.9.
+
+### 7. Explanation, persistence and scoring
+
+| Random forest feature | Importance | Business reading |
+|---|---:|---|
+| `num__support_calls_90d` | 0.196 | Repeated support calls signal a frustrated subscriber |
+| `num__recency_days` | 0.091 | A long gap since the last recharge means the subscriber is drifting away |
+| `num__tenure_months` | 0.082 | Longer-standing subscribers are more likely to stay |
+| `num__n_success_6m` | 0.079 | Regular recharges show an established habit |
+| `num__hd_hours_per_week` | 0.067 | HD viewing reflects how much value the pack delivers |
+
+| Logistic regression | Coefficient | Business reading |
+|---|---:|---|
+| `support_calls_90d` | +1.075 | More support calls raise risk: resolve the issue alongside the offer |
+| `tenure_months` | −0.511 | Newer subscribers are at higher risk |
+| `n_failed_6m` | +0.211 | Failed payments raise risk: fixing the payment method helps retain them |
+
+- **Saved model:** `outputs/churn_model.joblib` reloads with `joblib.load` and reproduces the test predictions exactly.
+- **Scores:** `outputs/test_scores.csv` has 480 rows with columns `subscriber_id`, `churn_probability`, `churned`.
+- **No test leakage:** no imputer, scaler, encoder, grid search or threshold search saw a test row.
+
+**Order of use:** Train (fit preprocessing and models, cross-validation) → Validation (leakage check, model comparison, threshold and model selection) → Test (one final evaluation).
