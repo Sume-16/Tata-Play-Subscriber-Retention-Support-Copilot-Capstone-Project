@@ -1,6 +1,7 @@
 {
   "model": "Random forest",
   "threshold": 0.3,
+  "as_of_date": "2026-03-31",
   "features": [
     "tenure_months",
     "age",
