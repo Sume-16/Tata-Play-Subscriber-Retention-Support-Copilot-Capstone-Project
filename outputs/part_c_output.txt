@@ -1,0 +1,80 @@
+TASK 1 - K-means
+K   inertia   silhouette
+2    3728.2   0.420
+3    2813.0   0.346
+4    2193.9   0.340
+5    1781.1   0.343
+6    1502.5   0.344
+7    1292.8   0.364
+8    1191.4   0.336
+
+TASK 2 - Segment profiles (K = 4)
+            size  mean_tenure  mean_hours  mean_recharge  churn_rate    segment_name
+segment_id                                                                          
+0            593        23.58        7.08         301.33        0.22   Light Viewers
+1            543        34.16       22.24         559.73        0.13  Loyal Regulars
+2            480        34.20       33.64         942.32        0.11         Premium
+3            784         6.32       14.85         513.51        0.33         At-Risk
+
+New subscriber (tenure 4, 15 hours/week, INR 520)
+  distance to segment 0 (Light Viewers): 1.71
+  distance to segment 1 (Loyal Regulars): 2.09
+  distance to segment 2 (Premium): 3.12
+  distance to segment 3 (At-Risk): 0.15
+Nearest by hand: segment 3 (At-Risk) | kmeans.predict: 3
+outputs/segments.csv: 2400 rows
+
+TASK 3a - Correlation
+                        hours_watched_per_week  hd_hours_per_week  sports_hours_per_week  channels_watched
+hours_watched_per_week                   1.000              0.979                  0.947             0.938
+hd_hours_per_week                        0.979              1.000                  0.927             0.921
+sports_hours_per_week                    0.947              0.927                  1.000             0.891
+channels_watched                         0.938              0.921                  0.891             1.000
+Pairs with |correlation| > 0.9:
+  hours_watched_per_week - hd_hours_per_week: 0.979
+  hours_watched_per_week - sports_hours_per_week: 0.947
+  hours_watched_per_week - channels_watched: 0.938
+  hd_hours_per_week - sports_hours_per_week: 0.927
+  hd_hours_per_week - channels_watched: 0.921
+
+TASK 3b - Spend model (churned = 0)
+Train rows: 1508, test rows: 378
+Model    alpha   CV R2   test R2   MAE     RMSE
+Linear   -       0.994   0.993     20.2   24.7
+Ridge    0.01    0.994   0.993     20.2   24.7
+Lasso    0.1     0.994   0.993     20.1   24.6
+
+TASK 3c - Lasso coefficients
+monthly_recharge_inr      269.600
+tenure_months               0.000
+hours_watched_per_week      0.000
+hd_hours_per_week          30.980
+sports_hours_per_week      23.867
+channels_watched            0.000
+support_calls_90d          -0.931
+Exactly zero: ['tenure_months', 'hours_watched_per_week', 'channels_watched']
+
+TASK 3d - Stability (5 random 80% subsamples)
+Linear coefficients: [-5.73 -1.71 -4.84 -7.74 -4.73]
+Ridge coefficients:  [13.26 15.55 13.58 13.02 13.79]
+Std (np.std, ddof=0): linear 1.95 | ridge 0.90
+
+TASK 4 - Revenue at risk
+subscriber_id  churn_probability  predicted_next_recharge_inr  revenue_at_risk_inr   segment_name  churned
+      TP00798               0.82                       973.55               796.00        Premium        1
+      TP02346               0.73                      1012.06               735.79        Premium        1
+      TP02228               0.58                      1194.10               695.89        Premium        1
+      TP00923               0.53                      1298.76               690.81        Premium        1
+      TP00986               0.70                       908.66               640.20        At-Risk        1
+      TP00453               0.58                      1037.07               597.15        At-Risk        1
+      TP00061               0.69                       866.39               596.67        At-Risk        1
+      TP01620               0.65                       893.39               583.63        At-Risk        1
+      TP00188               0.66                       784.09               515.33 Loyal Regulars        1
+      TP02317               0.44                      1116.04               494.27        Premium        1
+      TP01548               0.37                      1320.75               483.71        Premium        0
+      TP01015               0.40                      1195.13               480.60        Premium        0
+      TP00834               0.65                       726.82               473.37        At-Risk        1
+      TP00447               0.44                      1059.25               469.76        At-Risk        0
+      TP02113               0.75                       621.59               463.35 Loyal Regulars        1
+Total revenue at risk (top 15): INR 8,717
+Actually churned: 12 of 15

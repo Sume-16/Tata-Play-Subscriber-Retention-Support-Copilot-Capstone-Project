@@ -40,7 +40,7 @@ Run from the repository root:
 6. `python recharge_clean.py`
 7. `python store_and_query.py`
 8. `python churn_model.py`
-
+9. 'python segments_and_revenue.py'
 ## Part A
 
 ### 1. Set up and generate
@@ -394,3 +394,84 @@ The selected model passes all three bars: cost INR 54,900 ≤ 74,160 (44% of no 
 - **No test leakage:** no imputer, scaler, encoder, grid search or threshold search saw a test row.
 
 **Order of use:** Train (fit preprocessing and models, cross-validation) → Validation (leakage check, model comparison, threshold and model selection) → Test (one final evaluation).
+## Part C — Segments and Revenue at Risk
+
+Groups subscribers into segments and ranks the at-risk subscribers by the revenue they could take with them. Run `python segments_and_revenue.py` (step 9 above).
+**Input:** `data/clean/subscribers.csv`, `outputs/test_scores.csv` (Part B)
+
+**Output:** `outputs/segments.csv` (Part D), `outputs/retention_priority.csv` (Part D), `outputs/part_c_output.txt` (full run log)
+
+### 1. K-means clustering
+Features: `tenure_months`, `hours_watched_per_week`, `monthly_recharge_inr` for all 2,400 subscribers, standardised with `StandardScaler`. `KMeans(n_clusters=K, n_init=10, random_state=42)`.
+
+| K | 2 | 3 | **4** | 5 | 6 | 7 | 8 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Inertia | 3728.2 | 2813.0 | **2193.9** | 1781.1 | 1502.5 | 1292.8 | 1191.4 |
+| Silhouette | 0.420 | 0.346 | **0.340** | 0.343 | 0.344 | 0.364 | 0.336 |
+
+**Chosen K = 4.** Inertia falls steeply up to K = 4 (drops of 915 and 619) and more slowly after it (413, then 279), so the elbow is around 4. The silhouette scores for K = 3, 4 and 5 are almost equal (0.340–0.346), so business meaning decides: K = 4 separates a clear At-Risk group and a clear Premium group, while K = 3 merges light viewers with loyal ones and K = 5 splits the new subscribers into two groups that would get the same action.
+
+K = 8 always has lower inertia than K = 2 because more centroids mean every subscriber sits closer to one; inertia keeps falling as K grows. K = 2 has the best silhouette because two broad groups are the most cleanly separated, but two groups are too coarse to act on. Neither fact alone picks K: inertia always favours more clusters and silhouette here favours too few, so both are read together with business usefulness.
+
+### 2. Segment profiles
+
+The `churned` label is used only to describe the segments, never to build them. Segment numbers are only labels and have no order.
+
+| Segment | Name | Size | Mean tenure (months) | Mean hours / week | Mean recharge (INR) | Churn rate | Recommended action |
+|---:|---|---:|---:|---:|---:|---:|---|
+| 0 | Light Viewers | 593 | 23.6 | 7.1 | 301 | 22% | Content-discovery nudges and value packs to raise viewing |
+| 1 | Loyal Regulars | 543 | 34.2 | 22.2 | 560 | 13% | Upsell HD or premium packs and add-ons |
+| 2 | **Premium** | 480 | 34.2 | 33.6 | **942** | 11% | Priority service and loyalty rewards to protect high value |
+| 3 | **At-Risk** | 784 | 6.3 | 14.9 | 514 | **33%** | Onboarding check-ins and a first-renewal offer |
+
+**New subscriber** (tenure 4 months, 15 hours/week, INR 520): scaled with the fitted scaler, then the Euclidean distance to each centroid was computed by hand.
+
+| Segment | Light Viewers | Loyal Regulars | Premium | **At-Risk** |
+|---|---:|---:|---:|---:|
+| Distance | 1.71 | 2.09 | 3.12 | **0.15** |
+
+The nearest centroid is At-Risk (segment 3), and `kmeans.predict` gives the same segment.
+
+`outputs/segments.csv`: 2,400 rows with `subscriber_id`, `segment_id`, `segment_name`.
+
+### 3. Collinearity and a spend model
+**(a) Correlation.** Five pairs of viewing features have |correlation| above 0.9:
+
+| Pair | Correlation |
+|---|---:|
+| hours_watched_per_week – hd_hours_per_week | 0.979 |
+| hours_watched_per_week – sports_hours_per_week | 0.947 |
+| hours_watched_per_week – channels_watched | 0.938 |
+| hd_hours_per_week – sports_hours_per_week | 0.927 |
+| hd_hours_per_week – channels_watched | 0.921 |
+
+(sports_hours_per_week – channels_watched is 0.891, below the line.)
+
+**(b) Predicting `next_cycle_recharge_inr`** for subscribers with `churned = 0`, from seven features. Split 80/20 (`random_state=42`): 1,508 train and 378 test rows. Each model is a `StandardScaler` + model pipeline; alpha was chosen with `GridSearchCV(cv=5, scoring="r2")` on the training rows.
+
+| Model | Best alpha | CV R² | Test R² | MAE (INR) | RMSE (INR) |
+|---|---:|---:|---:|---:|---:|
+| Linear regression | – | 0.994 | 0.993 | 20.2 | 24.7 |
+| Ridge | 0.01 | 0.994 | 0.993 | 20.2 | 24.7 |
+| Lasso | 0.1 | 0.994 | 0.993 | 20.1 | 24.6 |
+
+**(c) Lasso** sets three coefficients exactly to zero: `tenure_months`, `hours_watched_per_week` and `channels_watched`. When features carry almost the same information, such as hours watched and HD hours (0.979), the L1 penalty keeps the one that explains the target most cheaply and drops the others, because removing them barely raises the error. A dropped feature is redundant here, not necessarily unimportant.
+
+**(d) Stability.** Coefficient of `hours_watched_per_week` across five random 80% subsamples of the training rows (standard deviation with `np.std`, ddof = 0):
+
+| Pipeline | Coefficients | Std |
+|---|---|---:|
+| StandardScaler + LinearRegression | −5.73, −1.71, −4.84, −7.74, −4.73 | 1.95 |
+| StandardScaler + Ridge(alpha=30) | 13.26, 15.55, 13.58, 13.02, 13.79 | **0.90** |
+
+With correlated features, linear regression splits credit between them almost arbitrarily, so one coefficient can swing and even take the wrong sign from sample to sample. Individual coefficients should not be trusted in that situation; Ridge shrinks them and keeps them stable.
+
+### 4. Revenue at risk
+
+For the 480 Part B test subscribers, the Ridge pipeline predicts the next recharge, and `revenue_at_risk_inr = churn_probability × predicted_next_recharge_inr`. The 15 highest are in `outputs/retention_priority.csv`.
+
+- **Total revenue at risk (top 15):** INR 8,717
+- **Actually churned:** 12 of 15 (the base rate is 21%)
+- **Segments:** 7 Premium, 6 At-Risk, 2 Loyal Regulars
+
+This list is built from test-set subscribers whose outcome is already known, so it illustrates the method and is not a forward-looking evaluation.
