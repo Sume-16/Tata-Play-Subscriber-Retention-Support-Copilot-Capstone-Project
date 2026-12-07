@@ -40,7 +40,7 @@ Run from the repository root:
 6. `python recharge_clean.py`
 7. `python store_and_query.py`
 8. `python churn_model.py`
-9. python segments_and_revenue.py
+9. `python segments_and_revenue.py`
 ## Part A
 
 ### 1. Set up and generate
@@ -414,7 +414,6 @@ Features: `tenure_months`, `hours_watched_per_week`, `monthly_recharge_inr` for 
 K = 8 always has lower inertia than K = 2 because more centroids mean every subscriber sits closer to one; inertia keeps falling as K grows. K = 2 has the best silhouette because two broad groups are the most cleanly separated, but two groups are too coarse to act on. Neither fact alone picks K: inertia always favours more clusters and silhouette here favours too few, so both are read together with business usefulness.
 
 ### 2. Segment profiles
-
 The `churned` label is used only to describe the segments, never to build them. Segment numbers are only labels and have no order.
 
 | Segment | Name | Size | Mean tenure (months) | Mean hours / week | Mean recharge (INR) | Churn rate | Recommended action |
@@ -435,7 +434,16 @@ The nearest centroid is At-Risk (segment 3), and `kmeans.predict` gives the same
 `outputs/segments.csv`: 2,400 rows with `subscriber_id`, `segment_id`, `segment_name`.
 
 ### 3. Collinearity and a spend model
-**(a) Correlation.** Five pairs of viewing features have |correlation| above 0.9:
+**(a) Correlation matrix** of the four viewing features:
+
+| | hours_watched | hd_hours | sports_hours | channels |
+|---|---:|---:|---:|---:|
+| hours_watched_per_week | 1.000 | 0.979 | 0.947 | 0.938 |
+| hd_hours_per_week | 0.979 | 1.000 | 0.927 | 0.921 |
+| sports_hours_per_week | 0.947 | 0.927 | 1.000 | 0.891 |
+| channels_watched | 0.938 | 0.921 | 0.891 | 1.000 |
+
+Five pairs have |correlation| above 0.9:
 
 | Pair | Correlation |
 |---|---:|
@@ -468,7 +476,7 @@ With correlated features, linear regression splits credit between them almost ar
 
 ### 4. Revenue at risk
 
-For the 480 Part B test subscribers, the Ridge pipeline predicts the next recharge, and `revenue_at_risk_inr = churn_probability × predicted_next_recharge_inr`. The 15 highest are in `outputs/retention_priority.csv`.
+For all 480 Part B test subscribers, including those who left, the Ridge pipeline (alpha 0.01) predicts the next recharge, and `revenue_at_risk_inr = churn_probability × predicted_next_recharge_inr`. The 15 highest are in `outputs/retention_priority.csv`.
 
 - **Total revenue at risk (top 15):** INR 8,717
 - **Actually churned:** 12 of 15 (the base rate is 21%)
