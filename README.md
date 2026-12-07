@@ -40,7 +40,7 @@ Run from the repository root:
 6. `python recharge_clean.py`
 7. `python store_and_query.py`
 8. `python churn_model.py`
-9. 'python segments_and_revenue.py'
+9. python segments_and_revenue.py
 ## Part A
 
 ### 1. Set up and generate
