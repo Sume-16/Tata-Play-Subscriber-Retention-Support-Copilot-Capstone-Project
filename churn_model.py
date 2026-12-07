@@ -1,3 +1,4 @@
+# churn_model.py - Part B: Churn Prediction
 import json
 import os
 
@@ -8,23 +9,17 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score, recall_score)
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,precision_score, recall_score)
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
+from features import CAT_COLS, FEATURES, NUM_COLS, add_recharge_features
+
 # Settings
-AS_OF = pd.Timestamp("2026-03-31")
 MISS_COST = 1200      # missed churner (false negative)
 OFFER_COST = 300      # needless offer (false positive)
-
-NUM_COLS = ["tenure_months", "age", "add_on_count", "monthly_recharge_inr",
-            "hours_watched_per_week", "hd_hours_per_week", "sports_hours_per_week",
-            "channels_watched", "support_calls_90d",
-            "n_success_6m", "n_failed_6m", "recency_days"]
-CAT_COLS = ["city", "plan_id", "payment_mode", "auto_renew"]
-FEATURES = NUM_COLS + CAT_COLS
 LEAK_COLS = ["next_cycle_recharge_inr", "closure_request_logged"]  # known only after churn
 
 os.makedirs("outputs", exist_ok=True)
@@ -70,20 +65,8 @@ log(f"Churned: {n_churn} of {len(subs)} = {n_churn / len(subs):.2%}")
 
 # Task 2a: recharge features
 log("\nTASK 2a - Recharge features as of 2026-03-31")
-rc = pd.read_csv("data/clean/recharges.csv", parse_dates=["recharge_date"])
-rc = rc[rc["recharge_date"] <= AS_OF]
-success = rc[rc["status"] == "success"]
-failed = rc[rc["status"] == "failed"]
-
-feats = pd.DataFrame({
-    "n_success_6m": success.groupby("subscriber_id").size(),
-    "n_failed_6m": failed.groupby("subscriber_id").size(),
-    "recency_days": (AS_OF - success.groupby("subscriber_id")["recharge_date"].max()).dt.days,
-})
-data = subs.merge(feats, left_on="subscriber_id", right_index=True, how="left")
-data[["n_success_6m", "n_failed_6m"]] = data[["n_success_6m", "n_failed_6m"]].fillna(0).astype(int)
-
-data = data.set_index("subscriber_id")
+rc = pd.read_csv("data/clean/recharges.csv")
+data = add_recharge_features(subs, rc).set_index("subscriber_id")   # shared with copilot.py
 
 log(f"Rows: {len(data)}, recency_days missing: {data['recency_days'].isna().sum()}")
 

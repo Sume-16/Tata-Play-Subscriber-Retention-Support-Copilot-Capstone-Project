@@ -1,0 +1,17 @@
+(a) Error codes
+No Authorization header -> status 401
+Wrong URL               -> status 404
+Client raises (no retry): HTTP 401 - Unauthorized: missing or invalid Authorization header
+Client raises (no retry): HTTP 404 - Not found: wrong URL or endpoint
+
+(b) max_tokens = 3
+Reply: 'I am' | truncated replies noted: 1
+finish_reason: length
+
+(c) No memory
+Question alone:     I do not know your name.
+With earlier turns: Your name is Asha.
+
+(d) 30 calls after a reset
+Rate-limited responses recovered: 3
+Total calls to post: 33

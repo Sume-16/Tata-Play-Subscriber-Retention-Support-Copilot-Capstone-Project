@@ -1,0 +1,29 @@
+TASK 5 - Retention briefs (15 subscribers from retention_priority.csv)
+All 15 re-scores agree with the file to 4 decimals
+subscriber  prob    band    tenure  failed  segment         action
+TP00798  0.8176  High        13       3  Premium         Offer an auto-renew setup call and a 7 day grace extension.
+TP02346  0.7270  High        52       4  Premium         Offer an auto-renew setup call and a 7 day grace extension.
+TP02228  0.5828  High        22       1  Premium         Offer a loyalty discount of 15 percent on the next three recharges.
+TP00923  0.5319  High        46       1  Premium         Offer a loyalty discount of 15 percent on the next three recharges.
+TP00986  0.7046  High         0       0  At-Risk         Offer a free add-on pack for 2 months.
+TP00453  0.5758  High         6       1  At-Risk         Offer a free add-on pack for 2 months.
+TP00061  0.6887  High         0       0  At-Risk         Offer a free add-on pack for 2 months.
+TP01620  0.6533  High         5       1  At-Risk         Offer a free add-on pack for 2 months.
+TP00188  0.6572  High        38       3  Loyal Regulars  Offer an auto-renew setup call and a 7 day grace extension.
+TP02317  0.4429  High        34       2  Premium         Offer a loyalty discount of 15 percent on the next three recharges.
+TP01548  0.3662  Medium      34       2  Premium         No retention offer applies; keep monitoring the account.
+TP01015  0.4021  High        16       2  Premium         Offer a loyalty discount of 15 percent on the next three recharges.
+TP00834  0.6513  High        10       2  At-Risk         Offer a free add-on pack for 2 months.
+TP00447  0.4435  High         1       0  At-Risk         Offer a free add-on pack for 2 months.
+TP02113  0.7454  High        50       3  Loyal Regulars  Offer an auto-renew setup call and a 7 day grace extension.
+
+Valid and consistent briefs: 15 of 15
+Briefs that follow the policy rule: 15 of 15
+Policy sources: {'retention_offers_policy.txt': 15}
+Per risk band: {'High': 14, 'Medium': 1}
+Per recommended action:
+  6  Offer a free add-on pack for 2 months.
+  4  Offer an auto-renew setup call and a 7 day grace extension.
+  4  Offer a loyalty discount of 15 percent on the next three recharges.
+  1  No retention offer applies; keep monitoring the account.
+outputs/retention_briefs.jsonl: 15 lines

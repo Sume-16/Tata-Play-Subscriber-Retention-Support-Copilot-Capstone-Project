@@ -1,0 +1,65 @@
+TASK 4a - Chunks (size 400, overlap 60)
+  cancellation_policy.txt: 2
+  plan_change_policy.txt: 3
+  recharge_and_refund_policy.txt: 3
+  retention_offers_policy.txt: 3
+  technical_support_policy.txt: 2
+Total chunks in the collection: 13
+
+TASK 4c - Retrieval evaluation
+Correct file in top 3: 12 of 12
+Correct top-1 file:    12 of 12
+Top-1 similarity, answerable:   0.334 to 0.637 (mean 0.514)
+Top-1 similarity, unanswerable: [0.069, -0.047, 0.295, 0.304]
+Keyword baseline top-1 correct: 9 of 12
+
+TASK 4d - Threshold = midpoint of 0.334 and 0.304 = 0.319 (margin window 0.030)
+Grounded answers with the expected fact: 12 of 12
+Unanswerable questions given the fallback: 4 of 4
+Distinct ungrounded answers: 1 -> As of my last update, this is usually processed within 3 working days and the fee is typically INR 500.
+  [0.637 recharge_and_refund_policy.txt] My top-up money was deducted but the recharge did not go through. When will I get it back?
+      -> If the amount is debited but the recharge fails, the amount is returned to the original payment method within 5 working days.
+  [0.575 recharge_and_refund_policy.txt] I paid cash at a shop and need my money returned. How long does that take?
+      -> Refunds for cash recharges made at retail partners are paid to the subscriber's bank account after verification, within 10 working scriber's bank account after verification, within 10 working days.
+  [0.439 recharge_and_refund_policy.txt] I topped up the wrong customer ID by mistake. Can the payment be moved?
+      -> A recharge made on the wrong subscriber ID can be transferred to the correct ID only within 24 hours of the payment and only if the amount has not been used.
+  [0.453 recharge_and_refund_policy.txt] What happens if my automatic payment does not go through?
+      -> Auto-renew failures are retried automatically twice, 24 hours apart, before the subscription is suspended.
+  [0.492 plan_change_policy.txt] Can I switch to a cheaper pack right away?
+      -> A downgrade takes effect from the next billing cycle and can be requested only once in every 90 days.
+  [0.407 plan_change_policy.txt] How many extra channel packs can I keep at once?
+      -> A subscriber can hold a maximum of 3 add-on packs at a time.
+  [0.617 plan_change_policy.txt] What does it cost to get an HD capable box if I am on a Standard plan?
+      -> Moving from a standard definition plan to an HD plan needs an HD-capable set top box; the box swap is free for Premium plans and costs INR 250 for all other plans.
+  [0.612 retention_offers_policy.txt] Which discount does a long-term subscriber who is likely to leave get?
+      -> A High risk subscriber with a tenure of 12 months or more is eligible for a loyalty discount of 15 percent on the next three recharges.
+  [0.482 retention_offers_policy.txt] Can a customer take two offers back to back?
+      -> A subscriber who accepted an offer in the last 180 days is not eligible for another one.
+  [0.334 technical_support_policy.txt] My picture keeps breaking up and freezing. What will the company do first?
+      -> Signal loss and pixelation complaints are first handled by a remote refresh of the set top box, attempted within 2 hours of the call.
+  [0.540 technical_support_policy.txt] How soon does an engineer visit a Premium customer's home?
+      -> If the problem continues, a technician visit is scheduled within 48 hours, or within 24 hours for Premium and Premium Plus subscribers.
+  [0.576 cancellation_policy.txt] What is the fee for not sending the set top box back after closing the account?
+      -> The set top box must be returned within 15 days of closure, otherwise a non-return charge of INR 1,000 applies.
+  [0.069 recharge_and_refund_policy.txt] Who won the cricket world cup final?
+      -> I don't have enough information to answer that.
+  [-0.047 plan_change_policy.txt] Give me a recipe for paneer butter masala.
+      -> I don't have enough information to answer that.
+  [0.295 retention_offers_policy.txt] Does the company offer a student discount?
+      -> I don't have enough information to answer that.
+  [0.304 plan_change_policy.txt] Is international roaming available on the mobile app?
+      -> I don't have enough information to answer that.
+outputs/rag_eval.csv: 16 rows
+
+TASK 4e - Chunk size 200, overlap 30
+Chunks: 25 (400/60: 13)
+Expected fact in top-3 chunks: 11 of 12 (400/60: 12 of 12)
+Grounded answers with the fact: 8 of 12 (400/60: 12 of 12)
+  missed: I paid cash at a shop and need my money returned. How long does that take?
+      -> Refunds for cash recharges made at retail partners are paid to the subscriber's bank account after v the payment and only if the amount has not been used.
+  missed: What happens if my automatic payment does not go through?
+      -> I don't have enough information to answer that.
+  missed: Can I switch to a cheaper pack right away?
+      -> A ree add-on pack for 2 months.
+  missed: Which discount does a long-term subscriber who is likely to leave get?
+      -> A High risk subscriber with a tenure of 12 months or more is eligibl instead of a discount.

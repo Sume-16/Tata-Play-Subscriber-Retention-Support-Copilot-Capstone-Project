@@ -1,0 +1,20 @@
+TASK 3a - Pydantic validation
+urgency="3" -> converted to 3 (int)
+{'urgency': 9} -> ValidationError | field: urgency | type: less_than_equal | Input should be less than or equal to 5
+{'category': 'refund'} -> ValidationError | field: category | type: literal_error | Input should be 'billing', 'signal', 'plan_change', 'cancellation' or 'other'
+
+TASK 3c - Extraction of all tickets
+Valid on first attempt:  118
+Valid after one retry:   28
+Valid after two retries: 0
+manual_review:           4 -> ['T0018', 'T0059', 'T0104', 'T0141']
+
+First-attempt failures: 32
+  not JSON: chatty prose: 12
+  not JSON: unreadable ticket: 4
+  schema: bad category: 10
+  schema: bad urgency: 6
+
+Rate-limited responses recovered: 23
+Among 146 valid records: wants_refund true = 31, subscriber_id null = 75
+outputs/ticket_extractions.jsonl: 150 lines
