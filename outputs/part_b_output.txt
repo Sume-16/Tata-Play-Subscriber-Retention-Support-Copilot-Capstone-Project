@@ -1,188 +1,98 @@
-
-========================================================================
 TASK 1 - Class balance
-========================================================================
-Subscribers: 2,400
-Churned (target = 1): 514 of 2,400 = 21.42%
-Stayed  (target = 0): 1,886 = 78.58%
+Churned: 514 of 2400 = 21.42%
 
-========================================================================
 TASK 2a - Recharge features as of 2026-03-31
-========================================================================
-Recharge rows in clean file: 12,985  (dates 2025-10-01 to 2026-03-28)
-Recharge rows on or before 2026-03-31: 12,985
-Modelling table: 2,400 rows
-recency_days missing (no successful recharge): 76
-Subscribers with 0 successful recharges: 76
-Numeric features (12): ['tenure_months', 'age', 'add_on_count', 'monthly_recharge_inr', 'hours_watched_per_week', 'hd_hours_per_week', 'sports_hours_per_week', 'channels_watched', 'support_calls_90d', 'n_success_6m', 'n_failed_6m', 'recency_days']
-Categorical features (4): ['city', 'plan_id', 'payment_mode', 'auto_renew']
-Sample rows:
-               n_success_6m  n_failed_6m  recency_days  churned
-subscriber_id                                                  
-TP01119                   6            0          26.0        0
-TP01122                   1            0          15.0        0
-TP01077                   3            3           8.0        1
-TP00183                   6            0          26.0        0
-TP01992                   5            1           3.0        0
+Rows: 2400, recency_days missing: 76
 
-========================================================================
-TASK 2b - Three-way split
-========================================================================
-train       rows = 1,440   churners =  308   rate = 21.39%
-validation  rows =   480   churners =  103   rate = 21.46%
-test        rows =   480   churners =  103   rate = 21.46%
+TASK 2b - Split
+train       rows = 1440, churners = 308
+validation  rows = 480, churners = 103
+test        rows = 480, churners = 103
 
-========================================================================
-TASK 2c - Leakage experiment (random forest, validation set)
-========================================================================
-Features                                  Accuracy  Churn F1
-With leakage columns (16 + 2)                0.983     0.961
-Without leakage columns (16)                 0.823     0.514
-Leakage columns are used ONLY in this experiment, never in any later model.
+TASK 2c - Leakage experiment (random forest, validation)
+With leakage:    accuracy 0.983, F1 0.961
+Without leakage: accuracy 0.823, F1 0.514
 
-========================================================================
-TASK 3 - Preprocessing fitted on training rows only
-========================================================================
-Output columns after transform: 31
-Median age learned by the imputer (train only): 38.0
-Mean tenure_months learned by the scaler (train only): 22.65
-Mean tenure_months on the full data (all 2,400):     22.46
-Missing values left after transform - train: 0, validation: 0
-Check passed: no missing value remains after the transform.
-Output column names:
-['num__tenure_months', 'num__age', 'num__add_on_count', 'num__monthly_recharge_inr', 'num__hours_watched_per_week', 'num__hd_hours_per_week', 'num__sports_hours_per_week', 'num__channels_watched', 'num__support_calls_90d', 'num__n_success_6m', 'num__n_failed_6m', 'num__recency_days', 'cat__city_Bengaluru', 'cat__city_Chennai', 'cat__city_Delhi', 'cat__city_Hyderabad', 'cat__city_Kolkata', 'cat__city_Mumbai', 'cat__city_Pune', 'cat__plan_id_P01', 'cat__plan_id_P02', 'cat__plan_id_P03', 'cat__plan_id_P04', 'cat__plan_id_P05', 'cat__plan_id_P06', 'cat__payment_mode_Card', 'cat__payment_mode_Cash', 'cat__payment_mode_NetBanking', 'cat__payment_mode_UPI', 'cat__auto_renew_No', 'cat__auto_renew_Yes']
+TASK 3 - Preprocessing
+Output columns: 31
+Median age (imputer): 38.0
+Mean tenure (scaler, train): 22.65
+Mean tenure (all data): 22.46
+No missing values after transform: True
 
-========================================================================
-TASK 4 - Baseline and simple models (validation set)
-========================================================================
-Majority-class baseline (always 'stays'): accuracy 0.785, churn F1 0.000
+TASK 4 - Baselines (validation)
+Majority baseline (always 'stays'): accuracy 0.785, F1 0.000
 Logistic regression: accuracy 0.833, precision 0.646, recall 0.495, F1 0.560
+Decision tree: train accuracy 1.000, validation F1 0.459
+Random forest: train accuracy 1.000, validation F1 0.514
 
-Model                             Train accuracy   Validation F1
-Decision tree (unrestricted)               1.000           0.459
-Random forest (100 trees)                  1.000           0.514
+max_depth  train_acc  val_F1
+        1      0.815   0.434
+        2      0.832   0.413
+        3      0.839   0.408
+        4      0.844   0.422
+        5      0.863   0.529
+        6      0.883   0.545
+        7      0.908   0.488
+        8      0.924   0.489
+        9      0.944   0.468
+       10      0.957   0.440
 
-Decision tree max_depth sweep
- max_depth  Train accuracy   Validation F1
-         1           0.815           0.434
-         2           0.832           0.413
-         3           0.839           0.408
-         4           0.844           0.422
-         5           0.863           0.529
-         6           0.883           0.545
-         7           0.908           0.488
-         8           0.924           0.489
-         9           0.944           0.468
-        10           0.957           0.440
-Best validation F1 at max_depth = 6 (F1 0.545)
+TASK 5 - Grid search (5-fold CV, training rows only)
+Logistic regression: 5 combinations x 5 folds = 25 fits
+  best {'model__C': 100}
+  CV F1 0.507 (std 0.035)
+Random forest: 45 combinations x 5 folds = 225 fits
+  best {'model__max_depth': 8, 'model__max_features': 5, 'model__n_estimators': 100}
+  CV F1 0.439 (std 0.061)
+Logistic regression CV F1 per C:
+  C=0.01   0.415 (std 0.032)
+  C=0.1    0.500 (std 0.041)
+  C=1      0.503 (std 0.029)
+  C=10     0.505 (std 0.032)
+  C=100    0.507 (std 0.035)
 
-========================================================================
-TASK 5 - Grid search with 5-fold stratified CV (training rows only)
-========================================================================
-Logistic regression: 5 combinations x 5 folds = 25 model fits
-  best parameters: {'model__C': 100}
-  best mean CV F1: 0.507 (std 0.035)
-Random forest: 45 combinations x 5 folds = 225 model fits
-  best parameters: {'model__max_depth': 8, 'model__max_features': 5, 'model__n_estimators': 100}
-  best mean CV F1: 0.439 (std 0.061)
+TASK 6a - Threshold search (validation)
+Random forest costs: 0.10=76,800, 0.15=63,600, 0.20=55,800, 0.25=54,300, 0.30=53,100, 0.35=58,800, 0.40=58,200, 0.45=66,000, 0.50=75,600, 0.55=89,700, 0.60=100,500, 0.65=107,100, 0.70=109,200, 0.75=118,800, 0.80=122,400, 0.85=122,400, 0.90=123,600
+  -> threshold 0.30: cost INR 53,100, precision 0.524, recall 0.738, F1 0.613
+Logistic regression costs: 0.10=65,400, 0.15=61,200, 0.20=56,400, 0.25=60,600, 0.30=61,500, 0.35=62,400, 0.40=63,900, 0.45=66,600, 0.50=72,300, 0.55=75,300, 0.60=79,500, 0.65=80,400, 0.70=85,800, 0.75=88,500, 0.80=91,800, 0.85=98,400, 0.90=109,200
+  -> threshold 0.20: cost INR 56,400, precision 0.429, recall 0.816, F1 0.562
+Selected: Random forest at threshold 0.30
 
-Logistic regression - CV F1 for every C
-       C   mean F1     std
-    0.01     0.415   0.032
-     0.1     0.500   0.041
-       1     0.503   0.029
-      10     0.505   0.032
-     100     0.507   0.035
+TASK 6b - Test set
+No action: INR 123,600 | Offer everybody: INR 113,100
+Random forest @ 0.30: TN 310 FP 67 FN 29 TP 74 | precision 0.525 recall 0.718 F1 0.607 | cost INR 54,900 (44% of no action)
+Logistic regression @ 0.20: TN 275 FP 102 FN 17 TP 86 | precision 0.457 recall 0.835 F1 0.591 | cost INR 51,000 (41% of no action)
+Bars for Random forest:
+  cost <= INR 74,160: PASS
+  recall >= 0.55: PASS
+  F1 >= 0.50: PASS
 
-========================================================================
-TASK 6a - Cost-based threshold search (validation set)
-========================================================================
- threshold     RF cost     LR cost
-      0.10      76,800      65,400
-      0.15      63,600      61,200
-      0.20      55,800      56,400
-      0.25      54,300      60,600
-      0.30      53,100      61,500
-      0.35      58,800      62,400
-      0.40      58,200      63,900
-      0.45      66,000      66,600
-      0.50      75,600      72,300
-      0.55      89,700      75,300
-      0.60     100,500      79,500
-      0.65     107,100      80,400
-      0.70     109,200      85,800
-      0.75     118,800      88,500
-      0.80     122,400      91,800
-      0.85     122,400      98,400
-      0.90     123,600     109,200
-Random forest: cheapest validation threshold = 0.30, validation cost = INR 53,100
-Logistic regression: cheapest validation threshold = 0.20, validation cost = INR 56,400
+TASK 7a - Explain
+Random forest top 5:
+  num__support_calls_90d         0.196
+  num__recency_days              0.091
+  num__tenure_months             0.082
+  num__n_success_6m              0.079
+  num__hd_hours_per_week         0.067
+Logistic regression coefficients (numeric features):
+  tenure_months                  -0.511
+  age                            +0.027
+  add_on_count                   -0.017
+  monthly_recharge_inr           -0.223
+  hours_watched_per_week         -0.043
+  hd_hours_per_week              -0.083
+  sports_hours_per_week          -0.058
+  channels_watched               -0.044
+  support_calls_90d              +1.075
+  n_success_6m                   -0.218
+  n_failed_6m                    +0.211
+  recency_days                   +0.273
 
-Validation metrics at each model's chosen threshold (basis for the model choice)
-Model                    thr    TN    FP    FN    TP    Prec  Recall      F1   Cost INR
-Random forest           0.30   308    69    27    76   0.524   0.738   0.613     53,100
-Logistic regression     0.20   265   112    19    84   0.429   0.816   0.562     56,400
-Selected model (lowest validation cost): Random forest at threshold 0.30
-
-========================================================================
-TASK 6b - One evaluation on the TEST set
-========================================================================
-Reference policy - no action:       INR 123,600
-Reference policy - offer everybody: INR 113,100
-
-Model                    thr    TN    FP    FN    TP    Prec  Recall      F1   Cost INR  % no-action
-Random forest           0.30   310    67    29    74   0.525   0.718   0.607     54,900          44%
-Logistic regression     0.20   275   102    17    86   0.457   0.835   0.591     51,000          41%
-
-Acceptance bars for the selected model (Random forest):
-  PASS  cost <= 60% of no-action (INR 74,160)
-  PASS  recall >= 0.55
-  PASS  F1 >= 0.50
-
-========================================================================
-TASK 7a - Feature importance and coefficient signs
-========================================================================
-Random forest - top 5 feature importances:
-  num__support_calls_90d             0.196
-  num__recency_days                  0.091
-  num__tenure_months                 0.082
-  num__n_success_6m                  0.079
-  num__hd_hours_per_week             0.067
-Logistic regression - coefficients of the numeric features (scaled inputs):
-  num__tenure_months                   -0.511  (-)
-  num__age                             +0.027  (+)
-  num__add_on_count                    -0.017  (-)
-  num__monthly_recharge_inr            -0.223  (-)
-  num__hours_watched_per_week          -0.043  (-)
-  num__hd_hours_per_week               -0.083  (-)
-  num__sports_hours_per_week           -0.058  (-)
-  num__channels_watched                -0.044  (-)
-  num__support_calls_90d               +1.075  (+)
-  num__n_success_6m                    -0.218  (-)
-  num__n_failed_6m                     +0.211  (+)
-  num__recency_days                    +0.273  (+)
-
-========================================================================
-TASK 7b - Save, reload and check the selected pipeline
-========================================================================
-Saved outputs\churn_model.joblib
+TASK 7b - Save and reload
 Reloaded model gives identical test predictions: True
-Reloaded model gives identical test probabilities: True
 
-========================================================================
-TASK 7c - outputs/test_scores.csv
-========================================================================
-Saved outputs\test_scores.csv: 480 rows, columns ['subscriber_id', 'churn_probability', 'churned']
-subscriber_id  churn_probability  churned
-      TP02319           0.053717        0
-      TP00393           0.121005        0
-      TP01980           0.137223        0
-      TP00432           0.080790        0
-      TP01395           0.227682        0
+TASK 7c - Test scores
+outputs/test_scores.csv: 480 rows
 
-========================================================================
-TASK 7d - Order of use
-========================================================================
-1. TRAIN      -> fit preprocessing + every model; 5-fold CV grid search runs inside it
-2. VALIDATION -> leakage experiment, model comparison, depth sweep, threshold search, model choice
-3. TEST       -> used once, after model and threshold were fixed (Task 6b onwards)
+TASK 7d - Order of use: train (fit + CV) -> validation (compare, threshold, choose) -> test (once)
