@@ -17,7 +17,7 @@ All data is synthetic and created by `generate_data.py`. Language-model calls us
 
 | Tool | Version |
 |---|---|
-| Python | 3.12 |
+| Python | 3.12 (also verified on 3.11) |
 | pandas | 3.1.1 |
 | numpy | 2.4.6 |
 | scikit-learn | 1.9.1 |
@@ -27,7 +27,7 @@ All data is synthetic and created by `generate_data.py`. Language-model calls us
 | chromadb | 1.5.9 (embeddings via its built-in `ONNXMiniLM_L6_V2`, so no PyTorch is needed) |
 | requests | 2.34.2 |
 
-The library versions match the brief's reference versions, and the project was run on Python 3.12. The full list is in `requirements.txt`.
+The library versions match the brief's reference versions. The project was run on Python 3.12 and reproduced identically on Python 3.11 in a fresh virtual environment. The full list is in `requirements.txt`.
 
 ## Reproduce
 
