@@ -531,6 +531,8 @@ python copilot.py
 - prints a note when `finish_reason` is `"length"` (the reply was cut short by `max_tokens`).
 
 Every function has a docstring.
+
+
 **Switching to a real endpoint.** The client uses the offline mock by default. To use the real OpenRouter API, set two environment variables; the code does not change:
 
 ```bash
@@ -570,6 +572,7 @@ Results on the 146 readable tickets (the four `...` tickets removed), with `mock
 | Weak | 0 of 146 | 0 | 0.00% | 18 |
 | Zero-shot | 146 of 146 | 123 | 84.25% | 18 |
 | **Few-shot** | 146 of 146 | **142** | **97.26%** | 18 |
+
 The weak prompt never gives just a label; it answers in a full sentence ("This looks like a cancellation ticket because…"), so none of its answers count as valid. `outputs/ticket_classification.csv` has `ticket_id`, `true_category`, `zero_shot` and `few_shot` for all 146 tickets.
 
 **The four tickets few-shot still gets wrong:**
