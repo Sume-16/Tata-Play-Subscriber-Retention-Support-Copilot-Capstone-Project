@@ -335,7 +335,27 @@ Logistic regression is more consistent across folds (lower std), which makes its
 
 ### 6. Threshold and test evaluation
 
-Thresholds 0.10–0.90 (step 0.05) were tried on the **validation set**; cost = 1,200 × missed churners + 300 × needless offers. Full curve in `outputs/part_b_output.txt`.
+Thresholds 0.10–0.90 (step 0.05) were tried on the **validation set**; cost = 1,200 × missed churners + 300 × needless offers. The cheapest threshold for each model is in bold.
+
+| Threshold | Random forest cost (INR) | Logistic regression cost (INR) |
+|---:|---:|---:|
+| 0.10 | 76,800 | 65,400 |
+| 0.15 | 63,600 | 61,200 |
+| 0.20 | 55,800 | **56,400** |
+| 0.25 | 54,300 | 60,600 |
+| 0.30 | **53,100** | 61,500 |
+| 0.35 | 58,800 | 62,400 |
+| 0.40 | 58,200 | 63,900 |
+| 0.45 | 66,000 | 66,600 |
+| 0.50 | 75,600 | 72,300 |
+| 0.55 | 89,700 | 75,300 |
+| 0.60 | 100,500 | 79,500 |
+| 0.65 | 107,100 | 80,400 |
+| 0.70 | 109,200 | 85,800 |
+| 0.75 | 118,800 | 88,500 |
+| 0.80 | 122,400 | 91,800 |
+| 0.85 | 122,400 | 98,400 |
+| 0.90 | 123,600 | 109,200 |
 
 | Model (validation) | Best threshold | Precision | Recall | F1 | Cost (INR) |
 |---|---:|---:|---:|---:|---:|
@@ -351,7 +371,7 @@ Thresholds 0.10–0.90 (step 0.05) were tried on the **validation set**; cost = 
 | No action | | | | | | | | 123,600 |
 | Offer everybody | | | | | | | | 113,100 |
 
-The selected model passes all three bars: cost INR 54,900 ≤ 74,160 (44% of no action), recall 0.718 ≥ 0.55, F1 0.607 ≥ 0.50. Small differences from the brief's reference figures are within its stated tolerances and were identical across scikit-learn 1.6–1.9.
+The selected model passes all three bars: cost INR 54,900 ≤ 74,160 (44% of no action), recall 0.718 ≥ 0.55, F1 0.607 ≥ 0.50. The test counts differ slightly from the brief's reference (forest 310/67/29/74 against 311/66/29/74) and are within its stated tolerance.
 
 ### 7. Explanation, persistence and scoring
 
@@ -369,7 +389,7 @@ The selected model passes all three bars: cost INR 54,900 ≤ 74,160 (44% of no 
 | `tenure_months` | −0.511 | Newer subscribers are at higher risk |
 | `n_failed_6m` | +0.211 | Failed payments raise risk: fixing the payment method helps retain them |
 
-- **Saved model:** `outputs/churn_model.joblib` reloads with `joblib.load` and reproduces the test predictions exactly.
+- **Saved model:** `outputs/churn_model.joblib` reloaded with `joblib.load` gives identical test predictions and identical probabilities (maximum absolute difference 0.0).
 - **Scores:** `outputs/test_scores.csv` has 480 rows with columns `subscriber_id`, `churn_probability`, `churned`.
 - **No test leakage:** no imputer, scaler, encoder, grid search or threshold search saw a test row.
 
